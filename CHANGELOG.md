@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.11
+
+- Sync CI workflow action updates (`actions/checkout` 7.0.1, `actions/setup-node` 7.2.0).
+
 ## 0.1.10
 
 - Preserve batch update check progress and results while switching between Plugins and Skills in the same panel.
