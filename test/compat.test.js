@@ -10,11 +10,13 @@ import {
   satisfiesRange,
 } from '../lib/host/compat.js'
 
-test('the shipped plugin accepts rc.3 without a user compatibility exemption', () => {
+test('the shipped plugin accepts rc.3 and 0.3.0-rc.2 without a user compatibility exemption', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  const verdict = evaluateCompatibility({ manifest, runtimeVersion: '0.2.2-rc.3' })
-  assert.equal(verdict.verdict, 'satisfied')
-  assert.deepEqual(verdict.unmet, [])
+  for (const runtimeVersion of ['0.2.2-rc.3', '0.2.2-rc.5', '0.3.0-rc.2']) {
+    const verdict = evaluateCompatibility({ manifest, runtimeVersion })
+    assert.equal(verdict.verdict, 'satisfied')
+    assert.deepEqual(verdict.unmet, [])
+  }
 })
 
 test('parseVersion reads a release and a prerelease', () => {

@@ -239,3 +239,62 @@ test('plugin lifecycle disposes every guarded route', () => {
   assert.equal(setup.routes.size, 0)
   assert.equal(setup.disposed.length, paths.length * 2)
 })
+
+test('DSH 0.3.0 HostConnectionService uses synchronous isTrustedRequest and admit when requestRejection is absent', async () => {
+  let trustCalls = 0
+  let admitCalls = 0
+  const connection = {
+    isTrustedRequest(req) {
+      trustCalls++
+      return req.headers.host === 'localhost:8765' && req.headers.origin === 'http://localhost:8765'
+    },
+    admit() {
+      admitCalls++
+      return { peer: { principal: { kind: 'owner' } } }
+    },
+  }
+  const { routes } = fixture(connection)
+  const path = `${ROUTE_BASE}/versions`
+  const okRes = response()
+  await routes.get(path)(request(path), okRes)
+  assert.equal(okRes.status, 200)
+  assert.equal(trustCalls, 1)
+  assert.equal(admitCalls, 1)
+
+  const badRes = response()
+  await routes.get(path)(request(path, { headers: { host: 'attacker.invalid:8765' } }), badRes)
+  assert.equal(badRes.status, 403)
+  assert.equal(admitCalls, 1)
+
+  for (const [trust, expected] of [[() => null, 403], [() => Promise.resolve(true), 403], [() => Promise.reject(new Error('async')), 403], [() => { throw new Error('boom') }, 401]]) {
+    const res = response()
+    const setup = fixture({ isTrustedRequest: trust, admit: () => { assert.fail('must not admit') } })
+    await setup.routes.get(path)(request(path), res)
+    assert.equal(res.status, expected)
+  }
+
+  // Real DSH 0.3.0 / Cordis 4.2: connection.admit throws without connection.authentication inject;
+  // reflective lookup of connection.authentication.authenticate must succeed.
+  const proxyRoutes = new Map()
+  const proxyCtx = {
+    get(name) {
+      if (name === 'connection') return {
+        isTrustedRequest: () => true,
+        admit() { throw new Error('cannot get property "connection.authentication" without inject') },
+      }
+      if (name === 'connection.authentication') return {
+        authenticate: () => ({ peer: { principal: { kind: 'owner' } } }),
+      }
+      if (name === 'pluginManager') return {
+        async listBundles() { return [] },
+        async listVersions() { return { versions: [{ version: '1.1.0' }] } },
+      }
+      return undefined
+    },
+  }
+  registerRoutes(proxyCtx, { webServer: { register(route) { proxyRoutes.set(route.path, route.handler); return () => {} } } })
+  const proxyRes = response()
+  await proxyRoutes.get(path)(request(path), proxyRes)
+  assert.equal(proxyRes.status, 200)
+  await new Promise((resolve) => setImmediate(resolve))
+})
