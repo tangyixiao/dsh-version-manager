@@ -272,5 +272,29 @@ test('DSH 0.3.0 HostConnectionService uses synchronous isTrustedRequest and admi
     await setup.routes.get(path)(request(path), res)
     assert.equal(res.status, expected)
   }
+
+  // Real DSH 0.3.0 / Cordis 4.2: connection.admit throws without connection.authentication inject;
+  // reflective lookup of connection.authentication.authenticate must succeed.
+  const proxyRoutes = new Map()
+  const proxyCtx = {
+    get(name) {
+      if (name === 'connection') return {
+        isTrustedRequest: () => true,
+        admit() { throw new Error('cannot get property "connection.authentication" without inject') },
+      }
+      if (name === 'connection.authentication') return {
+        authenticate: () => ({ peer: { principal: { kind: 'owner' } } }),
+      }
+      if (name === 'pluginManager') return {
+        async listBundles() { return [] },
+        async listVersions() { return { versions: [{ version: '1.1.0' }] } },
+      }
+      return undefined
+    },
+  }
+  registerRoutes(proxyCtx, { webServer: { register(route) { proxyRoutes.set(route.path, route.handler); return () => {} } } })
+  const proxyRes = response()
+  await proxyRoutes.get(path)(request(path), proxyRes)
+  assert.equal(proxyRes.status, 200)
   await new Promise((resolve) => setImmediate(resolve))
 })
