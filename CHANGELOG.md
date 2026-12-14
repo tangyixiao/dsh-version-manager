@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.12
+
+- Qualify DSH Version Manager routes, compatibility evaluation and package on DSH 0.3.0-rc.2.
+
 ## 0.1.11
 
 - Sync CI workflow action updates (`actions/checkout` 7.0.1, `actions/setup-node` 7.2.0).
