@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.15
+
+- Qualify DSH Version Manager routes, compatibility evaluation and package on DSH 0.3.0-rc.5.
+
 ## 0.1.14
 
 - Qualify DSH Version Manager routes, compatibility evaluation and package on DSH 0.3.0-rc.4.
