@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.16
+
+- Qualify DSH Version Manager routes, compatibility evaluation and package on DSH 0.4.0-rc.1 (Cordis 4.3.0 `connection:authentication` colon key fallback alongside legacy `connection.authentication`).
+
 ## 0.1.15
 
 - Qualify DSH Version Manager routes, compatibility evaluation and package on DSH 0.3.0-rc.5.

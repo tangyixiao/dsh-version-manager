@@ -296,5 +296,28 @@ test('DSH 0.3.0 HostConnectionService uses synchronous isTrustedRequest and admi
   const proxyRes = response()
   await proxyRoutes.get(path)(request(path), proxyRes)
   assert.equal(proxyRes.status, 200)
+
+  // DSH 0.4.0-rc.1 / Cordis 4.3: associated service key uses ':' instead of '.'.
+  const colonRoutes = new Map()
+  const colonCtx = {
+    get(name) {
+      if (name === 'connection') return {
+        isTrustedRequest: () => true,
+        admit() { throw new Error('cannot get property "connection:authentication" without inject') },
+      }
+      if (name === 'connection:authentication') return {
+        authenticate: () => ({ peer: { principal: { kind: 'owner' } } }),
+      }
+      if (name === 'pluginManager') return {
+        async listBundles() { return [] },
+        async listVersions() { return { versions: [{ version: '1.1.0' }] } },
+      }
+      return undefined
+    },
+  }
+  registerRoutes(colonCtx, { webServer: { register(route) { colonRoutes.set(route.path, route.handler); return () => {} } } })
+  const colonRes = response()
+  await colonRoutes.get(path)(request(path), colonRes)
+  assert.equal(colonRes.status, 200)
   await new Promise((resolve) => setImmediate(resolve))
 })
